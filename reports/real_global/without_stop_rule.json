@@ -1,0 +1,50 @@
+[
+ {
+  "task": "H:F01 crs mismatch",
+  "outcome": "correct",
+  "score": 0.0032996146435452793,
+  "ref_area_m2": 4152000.0
+ },
+ {
+  "task": "H:L-F01 crs mismatch",
+  "outcome": "correct",
+  "score": 0.002934130124633234,
+  "ref_area_m2": 3714900.0
+ },
+ {
+  "task": "I:F01 crs mismatch",
+  "outcome": "correct",
+  "score": 0.006763410691391516,
+  "ref_area_m2": 5381900.0
+ },
+ {
+  "task": "I:L-F01 crs mismatch",
+  "outcome": "correct",
+  "score": 0.006848932645958572,
+  "ref_area_m2": 5373100.0
+ },
+ {
+  "task": "J:F01 crs mismatch",
+  "outcome": "wrong_after_repair",
+  "score": 0.13102409638554216,
+  "ref_area_m2": 66400.0
+ },
+ {
+  "task": "J:L-F01 crs mismatch",
+  "outcome": "wrong_after_repair",
+  "score": -0.09090909090909091,
+  "ref_area_m2": 1100.0
+ },
+ {
+  "task": "K:F01 crs mismatch",
+  "outcome": "correct",
+  "score": -0.04772234273318872,
+  "ref_area_m2": 968100.0
+ },
+ {
+  "task": "K:L-F01 crs mismatch",
+  "outcome": "correct",
+  "score": 0.0147918188458729,
+  "ref_area_m2": 547600.0
+ }
+]

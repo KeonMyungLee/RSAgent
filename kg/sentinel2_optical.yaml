@@ -1,0 +1,373 @@
+# RS-PKG: Remote Sensing Process Knowledge Graph
+# Scope (phase 1): Sentinel-2 L2A optical processing
+# status: draft = written by the authors, not yet reviewed by experts; reviewed = review done
+version: 0.3.0
+scope: sentinel2-optical
+
+# ---------------------------------------------------------------- DataTypes
+data_types:
+  - id: S2_L2A_stack
+    description: Sentinel-2 L2A multi-band surface reflectance stack (one acquisition or composite)
+    attributes:
+      sensor: Sentinel-2
+      level: L2A
+      band_resolution_m: {B2: 10, B3: 10, B4: 10, B8: 10, B5: 20, B6: 20, B7: 20,
+                          B8A: 20, B11: 20, B12: 20, SCL: 20, B1: 60, B9: 60}
+      dn_encoding: "reflectance = (DN + BOA_ADD_OFFSET) / 10000, BOA_ADD_OFFSET = -1000 since PB 04.00"
+  - id: IndexRaster
+    description: single-band normalized difference index raster, nominal range [-1, 1]
+  - id: IndexDelta
+    description: difference of two index rasters of the same index (later - earlier)
+  - id: ChangeMask
+    description: binary change mask derived from an IndexDelta (1 = change)
+  - id: BinaryMask
+    description: binary thematic mask derived from a single index raster
+  - id: AreaReport
+    description: tabular summary of mask area in square metres
+
+# -------------------------------------------------------------- ProductTypes
+product_types:
+  - {id: VegetationChangeMap, semantic_label: vegetation change map, change_direction: both}
+  - {id: BurnScarMap,         semantic_label: burn scar map, change_direction: loss}
+  - {id: WaterMap,            semantic_label: surface water map}
+  - {id: VegetationChangeArea, semantic_label: vegetation change area in either direction (m2), unit: m2, change_direction: both}
+  - {id: VegetationLossArea,   semantic_label: vegetation loss area (m2), unit: m2, change_direction: loss}
+
+# ---------------------------------------------------------------- Operators
+# effects: how the operator changes metadata (used for static propagation and
+#          for deriving repair hints: an operator that sets attr=value "enables"
+#          any condition requiring attr=value)
+operators:
+  - id: mask_clouds_scl
+    tool_ref: rspkg.tools.mask_clouds_scl
+    description: set pixels to NoData where SCL is nodata, saturated, cloud shadow, cloud or cirrus
+    params: {classes: {type: array, default: [0, 1, 3, 8, 9, 10]}, water_buffer: {type: number, unit: m, default: 0}}
+    effects: {set: {cloud_masked: true}, drop_bands: [SCL], set_from_param: {mask_classes: classes, mask_water_buffer: water_buffer}}
+
+  - id: restore_boa_offset
+    tool_ref: rspkg.tools.restore_boa_offset
+    description: add the BOA offset back to DNs that a distributor already shifted (native L2A convention)
+    effects: {set: {boa_offset: native}}
+
+  - id: scale_reflectance
+    tool_ref: rspkg.tools.scale_reflectance
+    description: convert L2A DN to surface reflectance using BOA_ADD_OFFSET and quantification value
+    params: {boa_add_offset: {type: number, default: -1000}, quantification: {type: number, default: 10000}}
+    effects: {set: {scaled: true}}
+
+  - id: resample_to_10m
+    tool_ref: rspkg.tools.resample_to_10m
+    description: nearest-neighbour resampling of all bands to the 10 m grid
+    effects: {set_uniform: {attr: resolution_m, value: 10}}
+
+  - id: reproject
+    tool_ref: rspkg.tools.reproject
+    description: reproject all bands to target_crs
+    params: {target_crs: {type: string}}
+    effects: {set_from_param: {crs: target_crs}}
+
+  - id: temporal_median_composite
+    tool_ref: rspkg.tools.temporal_median_composite
+    arity: n
+    description: per-pixel median over several masked acquisitions (fills cloud gaps)
+    effects: {merge_dates: true}
+
+  - id: compute_ndvi
+    tool_ref: rspkg.tools.compute_ndvi
+    description: NDVI = (B8 - B4) / (B8 + B4)
+    effects: {output_type: IndexRaster, set: {bands: [NDVI], index_name: NDVI}, resolution_from_band: B4}
+  - id: compute_ndwi
+    tool_ref: rspkg.tools.compute_ndwi
+    description: NDWI (McFeeters) = (B3 - B8) / (B3 + B8)
+    effects: {output_type: IndexRaster, set: {bands: [NDWI], index_name: NDWI}, resolution_from_band: B3}
+  - id: compute_nbr
+    tool_ref: rspkg.tools.compute_nbr
+    description: NBR = (B8 - B12) / (B8 + B12)
+    effects: {output_type: IndexRaster, set: {bands: [NBR], index_name: NBR}, resolution_from_band: B8}
+  - id: compute_ndbi
+    tool_ref: rspkg.tools.compute_ndbi
+    description: NDBI = (B11 - B8) / (B11 + B8)
+    effects: {output_type: IndexRaster, set: {bands: [NDBI], index_name: NDBI}, resolution_from_band: B11}
+
+  - id: align_to_reference
+    tool_ref: rspkg.tools.align_to_reference
+    arity: 2
+    description: resample `target` (2nd input) onto the grid of `reference` (1st input); output keeps the target's metadata
+    effects: {aligns: [transform, shape, crs], meta_from_input: 1}
+
+  - id: compute_nd
+    tool_ref: rspkg.tools.compute_nd
+    description: generic normalized difference (a - b) / (a + b) with caller-chosen bands (Earth-Bench style)
+    params: {index: {type: string, enum: [NDVI, NDWI, NBR, NDBI, NDTI]}, a: {type: string}, b: {type: string}}
+    effects: {output_type: IndexRaster, set_from_param: {index_name: index}, bands_from_param: index,
+              resolution_from_param_band: a}
+
+  - id: raster_difference
+    tool_ref: rspkg.tools.raster_difference
+    arity: 2
+    description: later minus earlier index raster; inputs in the order [earlier, later]
+    effects: {output_type: IndexDelta, set: {bands: [DELTA]}, resolution_from_band: first, merge_dates: true}
+
+  - id: threshold_change
+    tool_ref: rspkg.tools.threshold_change
+    description: mark |delta| > t as change
+    params: {t: {type: number, minimum: 0.0, maximum: 2.0}}
+    effects: {output_type: ChangeMask, set: {bands: [MASK], change_direction: both}, resolution_from_band: first}
+
+  - id: threshold_loss
+    tool_ref: rspkg.tools.threshold_loss
+    description: mark delta < -t as loss (index decrease only, gains are not marked); t is positive
+    params: {t: {type: number, minimum: 0.0, maximum: 2.0}}
+    effects: {output_type: ChangeMask, set: {bands: [MASK], change_direction: loss}, resolution_from_band: first}
+
+  - id: threshold_water
+    tool_ref: rspkg.tools.threshold_water
+    description: mark NDWI > t as water
+    params: {t: {type: number, minimum: -1.0, maximum: 1.0}}
+    effects: {output_type: BinaryMask, set: {bands: [MASK]}, resolution_from_band: first}
+
+  - id: zonal_change_area
+    tool_ref: rspkg.tools.zonal_change_area
+    description: area (m2) of mask pixels equal to 1, from pixel size of the raster CRS
+    effects: {output_type: AreaReport, set: {bands: []}}
+
+# -------------------------------------------------------------- Conditions
+# templates (static): subset, uniform_band_attr, attr_equals, attr_not_in,
+#   equal_across_inputs, distinct_across_inputs, param_range, min_inputs, ordering
+#   attr_not_in passes when the attribute is missing, unless args has required: true;
+#   values_from adds a list from kg/crs_lists.json (geodetic: every EPSG CRS that is not projected)
+#   param_includes: a list parameter contains all required values (missing = the operator's default)
+#   param_bands_present: the bands named by parameters are in the input
+# templates (runtime): stat_range, value_set, equal_across_inputs
+conditions:
+  # --- band availability
+  - {id: C_bands_scl,  phase: static, kind: pre, template: subset, args: {attr: bands, required: [SCL]}, severity: error, status: draft,
+     hint: "use an L2A product that includes the SCL layer", rationale: "SCL-based masking needs the scene classification layer",
+     repair: {action: reselect_source}}
+  - {id: C_bands_ndvi, phase: static, kind: pre, template: subset, args: {attr: bands, required: [B4, B8]}, severity: error, status: draft,
+     hint: "select a product providing red (B4) and NIR (B8)",
+     repair: {action: reselect_source}}
+  - {id: C_bands_ndwi, phase: static, kind: pre, template: subset, args: {attr: bands, required: [B3, B8]}, severity: error, status: draft,
+     hint: "select a product providing green (B3) and NIR (B8)",
+     repair: {action: reselect_source}}
+  - {id: C_bands_nbr,  phase: static, kind: pre, template: subset, args: {attr: bands, required: [B8, B12]}, severity: error, status: draft,
+     hint: "select a product providing NIR (B8) and SWIR2 (B12)",
+     repair: {action: reselect_source}}
+  - {id: C_bands_ndbi, phase: static, kind: pre, template: subset, args: {attr: bands, required: [B8, B11]}, severity: error, status: draft,
+     hint: "select a product providing NIR (B8) and SWIR1 (B11)",
+     repair: {action: reselect_source}}
+
+  # --- resolution consistency of the band pair used by an index
+  - {id: C_res_ndvi, phase: static, kind: pre, template: uniform_band_attr, args: {attr: resolution_m, bands: [B4, B8]},  severity: error, status: draft}
+  - {id: C_res_ndwi, phase: static, kind: pre, template: uniform_band_attr, args: {attr: resolution_m, bands: [B3, B8]},  severity: error, status: draft}
+  - {id: C_res_nbr,  phase: static, kind: pre, template: uniform_band_attr, args: {attr: resolution_m, bands: [B8, B12]}, severity: error, status: draft,
+     rationale: "B8 is 10 m and B12 is 20 m; mixing grids silently misaligns pixels"}
+  - {id: C_res_ndbi, phase: static, kind: pre, template: uniform_band_attr, args: {attr: resolution_m, bands: [B8, B11]}, severity: error, status: draft}
+
+  # --- radiometric state
+  - {id: C_scaled,        phase: static, kind: pre, template: attr_equals, args: {attr: scaled, value: true},  severity: error, status: draft,
+     rationale: "indices on raw DN are biased by BOA_ADD_OFFSET"}
+  - {id: C_boa_native,    phase: static, kind: pre, template: attr_equals, args: {attr: boa_offset, value: native}, severity: error, status: draft,
+     hint: "the distributor already applied BOA_ADD_OFFSET (e.g. earthsearch:boa_offset_applied); restore it or scale with offset 0",
+     rationale: "scaling with BOA_ADD_OFFSET twice shifts reflectance by -0.1"}
+  - {id: C_not_scaled,    phase: static, kind: pre, template: attr_equals, args: {attr: scaled, value: false}, severity: error, status: draft,
+     hint: "remove the duplicate scale_reflectance step (input is already reflectance)",
+     rationale: "double scaling shifts reflectance by -0.1 and shrinks it 10^4-fold"}
+  - {id: C_cloud_masked,  phase: static, kind: pre, template: attr_equals, args: {attr: cloud_masked, value: true}, severity: error, status: draft,
+     rationale: "compositing unmasked scenes lets clouds into the median"}
+  - {id: P_mask_before_index, phase: static, kind: pre, template: ordering, args: {before: mask_clouds_scl}, severity: error, status: draft,
+     rationale: "clouds inflate visible bands and depress NDVI"}
+
+  - {id: C_mask_cloud_classes, phase: static, kind: pre, template: param_includes, args: {param: classes, required: [3, 8, 9, 10], default: [0, 1, 3, 8, 9, 10]},
+     severity: error, status: draft,
+     hint: "mask cloud shadow (3), medium and high probability cloud (8, 9) and thin cirrus (10)",
+     rationale: "a mask step that leaves the cloud classes in does not remove clouds"}
+
+  # --- band roles for caller-bound bands (roles from kg/sensors.yaml; definitions = index formulas)
+  - {id: C_nd_roles, phase: static, kind: pre, template: band_roles, severity: error, status: draft,
+     args: {sensor: sentinel2, index_param: index, band_params: [a, b],
+            definitions: {NDVI: [nir, red], NDWI: [green, nir], NBR: [nir, swir2], NDBI: [swir1, nir], NDTI: [red, green]}},
+     rationale: "a swapped or wrong band silently changes the sign or meaning of the index (observed in Earth-Bench model trajectories)",
+     repair: {action: rebind_bands}}
+  - {id: C_nd_bands, phase: static, kind: pre, template: param_bands_present, args: {attr: bands, band_params: [a, b]}, severity: error, status: draft,
+     hint: "select a product that provides the bands chosen for the index",
+     rationale: "the counterpart of C_bands_ndvi etc. for caller-chosen bands",
+     repair: {action: reselect_source}}
+  - {id: C_nd_res, phase: static, kind: pre, template: param_bands_uniform, args: {attr: resolution_m, band_params: [a, b]},
+     severity: error, status: draft}
+
+  # --- multi-input consistency
+  - {id: C_min_inputs_composite, phase: static, kind: pre, template: min_inputs, args: {n: 2}, severity: error, status: draft,
+     repair: {action: reselect_source}}
+  - {id: C_same_crs,        phase: static,  kind: pre, template: equal_across_inputs,    args: {attr: crs},          severity: error, status: draft}
+  - {id: C_same_mask,       phase: static,  kind: pre, template: equal_across_inputs,    args: {attr: mask_classes}, severity: error, status: draft,
+     rationale: "inputs of a change or composite are masked with the same SCL classes, or masked pixels (e.g. water) count as change"}
+  - {id: C_same_mask_buffer, phase: static, kind: pre, template: equal_across_inputs,    args: {attr: mask_water_buffer}, severity: error, status: draft}
+  - {id: C_same_scaled,     phase: static,  kind: pre, template: equal_across_inputs,    args: {attr: scaled}, severity: error, status: draft,
+     hint: "scale every input of the composite, or none (scale_reflectance)",
+     rationale: "a median over raw DN and scaled reflectance mixes units"}
+  - {id: C_same_res,        phase: static,  kind: pre, template: equal_across_inputs,    args: {attr: resolution_m, compare: values}, severity: error, status: draft,
+     rationale: "compare pixel sizes, not band-keyed objects ({NDVI: 10} vs {NDWI: 10} are the same grid size)"}
+  - {id: C_same_index,      phase: static,  kind: pre, template: equal_across_inputs,    args: {attr: index_name},   severity: error, status: draft,
+     hint: "difference only rasters of the same index", rationale: "NDVI minus NBR is meaningless"}
+  - {id: C_distinct_dates,  phase: static,  kind: pre, template: distinct_across_inputs, args: {attr: date},         severity: error, status: draft,
+     hint: "choose two acquisitions from different dates",
+     repair: {action: reselect_source}}
+  - {id: C_date_order,      phase: static,  kind: pre, template: ordered_across_inputs,  args: {attr: date},         severity: error, status: draft,
+     hint: "give the earlier acquisition as the 1st input and the later one as the 2nd",
+     rationale: "a reversed difference turns loss into gain, which a one-sided threshold then misses",
+     repair: {action: swap_inputs}}
+  - {id: C_same_grid,       phase: runtime, kind: pre, template: equal_across_inputs,    args: {attr: transform},    severity: error, status: draft,
+     hint: "resample one input onto the other's grid (same CRS does not imply same pixel grid)",
+     repair: {action: align_inputs}}
+  - {id: C_same_shape,      phase: runtime, kind: pre, template: equal_across_inputs,    args: {attr: shape},        severity: error, status: draft,
+     repair: {action: align_inputs}}
+
+  # --- semantics / units
+  - {id: C_index_is_ndwi,   phase: static, kind: pre, template: attr_equals, args: {attr: index_name, value: NDWI}, severity: error, status: draft,
+     hint: "compute NDWI for water mapping", rationale: "an NDVI threshold does not delineate water reliably"}
+  - {id: C_projected_crs,   phase: static, kind: pre, template: attr_not_in, args: {attr: crs, values: ["EPSG:4326", "EPSG:4258", "EPSG:4269", "EPSG:3857", "EPSG:900913"], values_from: geodetic, required: true}, severity: error, status: draft,
+     hint: "give the CRS of the scenes if it is missing; if it is geographic or Web Mercator, insert reproject before zonal_change_area",
+     rationale: "pixel area in a geographic CRS is in square degrees, not m2; without a CRS the unit of the pixel size is unknown"}
+
+  # --- parameters
+  - {id: C_t_change, phase: static, kind: pre, template: param_range, args: {param: t, min: 0.0, max: 2.0},  severity: error, status: draft}
+  - {id: C_t_water,  phase: static, kind: pre, template: param_range, args: {param: t, min: -1.0, max: 1.0}, severity: error, status: draft}
+  - {id: C_boa_offset_param, phase: static, kind: pre, template: param_range, args: {param: boa_add_offset, min: -1000, max: -1000, default: -1000},
+     severity: error, status: draft,
+     hint: "L2A of processing baseline >= 04.00 needs BOA_ADD_OFFSET = -1000; with C_boa_native the input is always in that convention",
+     rationale: "the data convention is fixed by C_boa_native, so the offset parameter is fixed with it"}
+  - {id: C_quantification_param, phase: static, kind: pre, template: param_range, args: {param: quantification, min: 10000, max: 10000, default: 10000},
+     severity: error, status: draft}
+
+  # --- runtime plausibility of outputs
+  - {id: C_reflectance_plausible, phase: runtime, kind: post, template: stat_range, args: {stat: mean, min: 0.0, max: 0.8}, severity: error, status: draft,
+     hint: "check BOA_ADD_OFFSET / processing baseline; the input may already be scaled",
+     rationale: "mean surface reflectance of a land scene lies well inside [0, 0.8]",
+     repair: {action: remove_step, correct_input: {scaled: true}}}
+  - {id: C_reflectance_nonneg, phase: runtime, kind: post, template: stat_range, args: {stat: neg_ratio, max: 0.2}, severity: error, status: draft,
+     hint: "most reflectances are negative although the mean is plausible: the BOA offset was probably applied twice (metadata says native)",
+     rationale: "L2A surface reflectance is rarely negative outside deep shadow and water",
+     repair: {action: correct_source, correct_input: {boa_offset: applied}}}
+  - {id: C_masked_nodata,  phase: runtime, kind: post, template: stat_range, args: {stat: nodata_ratio, max: 0.5}, severity: warning, status: draft,
+     hint: "scene too cloudy: pick another date or composite several dates",
+     repair: {action: use_alternative}}
+  - {id: C_index_range,    phase: runtime, kind: post, template: stat_range, args: {stat: min, min: -1.0}, severity: error, status: draft,
+     repair: {action: escalate}}
+  - {id: C_index_range_hi, phase: runtime, kind: post, template: stat_range, args: {stat: max, max: 1.0},  severity: error, status: draft,
+     repair: {action: escalate}}
+  - {id: C_index_nodata,   phase: runtime, kind: post, template: stat_range, args: {stat: nodata_ratio, max: 0.3}, severity: warning, status: draft,
+     hint: "choose a scene with lower cloud cover or composite dates",
+     repair: {action: none}}
+  - {id: C_resampling_stable, phase: runtime, kind: post, template: stat_range, args: {stat: resampling_sensitivity, max: 0.05}, severity: error, status: draft,
+     hint: "get the scene in the reference CRS; this area depends on how the image was resampled",
+     rationale: "interpolation blurs small and weak changes; if nearest and bilinear differ this much, neither area can be trusted",
+     repair: {action: escalate}}
+  - {id: C_delta_range,    phase: runtime, kind: post, template: stat_range, args: {stat: max, max: 2.0}, severity: error, status: draft,
+     repair: {action: escalate}}
+  - {id: C_mask_binary,    phase: runtime, kind: post, template: value_set, args: {allowed: [0, 1]}, severity: error, status: draft,
+     repair: {action: escalate}}
+
+  # --- goal realisation (checked on the last plan step)
+  - {id: G_veg_type,  phase: static, kind: post, template: attr_equals, args: {attr: type, value: ChangeMask}, severity: error, status: draft}
+  - {id: G_veg_index, phase: static, kind: post, template: attr_equals, args: {attr: index_name, value: NDVI}, severity: error, status: draft}
+  - {id: G_burn_type, phase: static, kind: post, template: attr_equals, args: {attr: type, value: ChangeMask}, severity: error, status: draft}
+  - {id: G_burn_index, phase: static, kind: post, template: attr_equals, args: {attr: index_name, value: NBR}, severity: error, status: draft}
+  - {id: G_water_type, phase: static, kind: post, template: attr_equals, args: {attr: type, value: BinaryMask}, severity: error, status: draft}
+  - {id: G_dir_both, phase: static, kind: post, template: attr_equals, args: {attr: change_direction, value: both}, severity: error, status: draft,
+     hint: "the goal is change in either direction: use threshold_change", rationale: "a one-sided threshold drops the gains"}
+  - {id: G_dir_loss, phase: static, kind: post, template: attr_equals, args: {attr: change_direction, value: loss}, severity: error, status: draft,
+     hint: "the goal is loss only: use threshold_loss", rationale: "|delta| > t also counts gains (e.g. crop growth) as loss; a burn lowers NBR"}
+  - {id: G_water_masked, phase: static, kind: post, template: subset, args: {attr: mask_classes, required: [6]}, severity: error, status: draft,
+     hint: "mask water (SCL class 6) on every date", rationale: "NDVI and NBR over water are unstable; their changes pass a change threshold",
+     repair: {action: set_effect_param}}
+  - {id: G_shore_buffer, phase: static, kind: post, template: attr_min, args: {attr: mask_water_buffer, min: 20}, severity: error, status: draft,
+     hint: "grow the water mask by at least one SCL pixel (20 m)", rationale: "mixed shoreline pixels change with the water level",
+     repair: {action: set_effect_param}}
+  - {id: G_area_type,  phase: static, kind: post, template: attr_equals, args: {attr: type, value: AreaReport}, severity: error, status: draft}
+  - {id: G_area_index, phase: static, kind: post, template: attr_equals, args: {attr: index_name, value: NDVI}, severity: error, status: draft}
+
+# ------------------------------------------------------------------- Edges
+edges:
+  # masking / scaling / resampling / reprojection (stack -> stack)
+  - {from: mask_clouds_scl,   to: S2_L2A_stack, type: consumes, requires: [C_bands_scl, C_mask_cloud_classes]}
+  - {from: mask_clouds_scl,   to: S2_L2A_stack, type: produces, requires: [C_masked_nodata]}
+  - {from: scale_reflectance, to: S2_L2A_stack, type: consumes, requires: [C_not_scaled, C_boa_native, C_boa_offset_param, C_quantification_param]}
+  - {from: restore_boa_offset, to: S2_L2A_stack, type: consumes, requires: [C_not_scaled]}
+  - {from: restore_boa_offset, to: S2_L2A_stack, type: produces}
+  - {from: scale_reflectance, to: S2_L2A_stack, type: produces, requires: [C_reflectance_plausible, C_reflectance_nonneg]}
+  - {from: resample_to_10m,   to: S2_L2A_stack, type: consumes}
+  - {from: resample_to_10m,   to: S2_L2A_stack, type: produces}
+  - {from: reproject,         to: S2_L2A_stack, type: consumes}
+  - {from: reproject,         to: S2_L2A_stack, type: produces}
+  - {from: temporal_median_composite, to: S2_L2A_stack, type: consumes,
+     requires: [C_min_inputs_composite, C_same_crs, C_same_res, C_cloud_masked, C_same_grid, C_same_shape, C_same_mask, C_same_mask_buffer, C_same_scaled]}
+  - {from: temporal_median_composite, to: S2_L2A_stack, type: produces, requires: [C_masked_nodata]}
+
+  # indices
+  - {from: compute_ndvi, to: S2_L2A_stack, type: consumes, requires: [C_bands_ndvi, C_res_ndvi, C_scaled]}
+  - {from: compute_ndwi, to: S2_L2A_stack, type: consumes, requires: [C_bands_ndwi, C_res_ndwi, C_scaled]}
+  - {from: compute_nbr,  to: S2_L2A_stack, type: consumes, requires: [C_bands_nbr,  C_res_nbr,  C_scaled]}
+  - {from: compute_ndbi, to: S2_L2A_stack, type: consumes, requires: [C_bands_ndbi, C_res_ndbi, C_scaled]}
+  - {from: compute_nd,   to: S2_L2A_stack, type: consumes, requires: [C_nd_roles, C_nd_bands, C_nd_res, C_scaled]}
+  - {from: compute_nd,   to: IndexRaster, type: produces, requires: [C_index_range, C_index_range_hi, C_index_nodata]}
+  - {from: mask_clouds_scl, to: compute_nd, type: precedes, requires: [P_mask_before_index]}
+  - {from: compute_ndvi, to: IndexRaster, type: produces, requires: [C_index_range, C_index_range_hi, C_index_nodata]}
+  - {from: compute_ndwi, to: IndexRaster, type: produces, requires: [C_index_range, C_index_range_hi, C_index_nodata]}
+  - {from: compute_nbr,  to: IndexRaster, type: produces, requires: [C_index_range, C_index_range_hi, C_index_nodata]}
+  - {from: compute_ndbi, to: IndexRaster, type: produces, requires: [C_index_range, C_index_range_hi, C_index_nodata]}
+  - {from: mask_clouds_scl, to: compute_ndvi, type: precedes, requires: [P_mask_before_index]}
+  - {from: mask_clouds_scl, to: compute_ndwi, type: precedes, requires: [P_mask_before_index]}
+  - {from: mask_clouds_scl, to: compute_nbr,  type: precedes, requires: [P_mask_before_index]}
+  - {from: mask_clouds_scl, to: compute_ndbi, type: precedes, requires: [P_mask_before_index]}
+
+  # change detection
+  - {from: align_to_reference, to: IndexRaster, type: consumes}
+  - {from: align_to_reference, to: IndexRaster, type: produces}
+  - {from: raster_difference, to: IndexRaster, type: consumes,
+     requires: [C_same_crs, C_same_res, C_same_index, C_distinct_dates, C_date_order, C_same_grid, C_same_shape, C_same_mask, C_same_mask_buffer]}
+  - {from: raster_difference, to: IndexDelta, type: produces, requires: [C_delta_range]}
+  - {from: threshold_change,  to: IndexDelta, type: consumes, requires: [C_t_change]}
+  - {from: threshold_change,  to: ChangeMask, type: produces, requires: [C_mask_binary]}
+  - {from: threshold_loss,    to: IndexDelta, type: consumes, requires: [C_t_change]}
+  - {from: threshold_loss,    to: ChangeMask, type: produces, requires: [C_mask_binary]}
+  - {from: threshold_water,   to: IndexRaster, type: consumes, requires: [C_index_is_ndwi, C_t_water]}
+  - {from: threshold_water,   to: BinaryMask, type: produces, requires: [C_mask_binary]}
+  - {from: zonal_change_area, to: ChangeMask, type: consumes, requires: [C_projected_crs]}
+  - {from: zonal_change_area, to: AreaReport, type: produces, requires: [C_resampling_stable]}
+
+  # alternatives (used by the repairer)
+  - {from: temporal_median_composite, to: mask_clouds_scl, type: alternative_of,
+     note: "when masking leaves too much NoData, composite several masked dates"}
+
+  # goal realisation
+  - {from: ChangeMask, to: VegetationChangeMap,  type: realizes, requires: [G_veg_type, G_veg_index, G_dir_both, G_water_masked, G_shore_buffer]}
+  - {from: ChangeMask, to: BurnScarMap,          type: realizes, requires: [G_burn_type, G_burn_index, G_dir_loss, G_water_masked, G_shore_buffer]}
+  - {from: BinaryMask, to: WaterMap,             type: realizes, requires: [G_water_type]}
+  - {from: AreaReport, to: VegetationChangeArea, type: realizes, requires: [G_area_type, G_area_index, G_dir_both, G_water_masked, G_shore_buffer]}
+  - {from: AreaReport, to: VegetationLossArea,   type: realizes, requires: [G_area_type, G_area_index, G_dir_loss, G_water_masked, G_shore_buffer]}
+
+# ------------------------------------------------------------- Negotiation
+# Strategy 1+2+4: hard policies stay non-negotiable; among repairs that pass them, critic agents
+# score objectives, a Pareto filter keeps non-dominated options, and the decision rule below (compiled
+# to data for rspkg/rego/negotiation.rego) selects or escalates. All numbers are author drafts.
+negotiation:
+  status: draft
+  objectives: [accuracy_loss, cost, staleness_days]
+  # accuracy critic: value-mixing resampling steps on the lineage; cost critic: compute + downloads
+  operator_attributes:
+    default: {cost: 1, resamples: 0}
+    reproject: {cost: 2, resamples: 1}
+    align_to_reference: {cost: 1, resamples: 1}
+    resample_to_10m: {cost: 1, resamples: 0}      # nearest-neighbour upsampling copies values
+    temporal_median_composite: {cost: 2, resamples: 0}
+  download_cost: 3            # per acquisition not in the original task
+  nodata_penalty: 10          # accuracy_loss per unit of NoData accepted without repair
+  profiles:
+    default: {weights: {accuracy_loss: 1.0, cost: 0.2, staleness_days: 0.05}}
+    area_products: {applies_to: [VegetationChangeArea, VegetationLossArea], weights: {accuracy_loss: 2.0, cost: 0.1, staleness_days: 0.05}}
+  hard_limits:                # vetoes: a candidate beyond any limit is never selected
+    change_products:
+      applies_to: [VegetationChangeMap, VegetationChangeArea, VegetationLossArea, BurnScarMap]
+      max_staleness_days: 30            # a replacement acquisition must be near the requested date
+      max_accepted_nodata: 0.3          # do not accept a cloud gap larger than this unrepaired

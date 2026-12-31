@@ -1,0 +1,589 @@
+{
+ "smallest_area": {
+  "expert A-C | faulty | all | no_verify": {
+   "wrong_no_signal": 80,
+   "stopped": 6,
+   "n": 86
+  },
+  "expert A-C | faulty | all | static_only": {
+   "stopped": 68,
+   "wrong_no_signal": 18,
+   "n": 86
+  },
+  "expert A-C | faulty | all | runtime_only": {
+   "stopped": 41,
+   "wrong_no_signal": 38,
+   "wrong_warning": 7,
+   "n": 86
+  },
+  "expert A-C | faulty | all | detect_both": {
+   "stopped": 80,
+   "wrong_warning": 6,
+   "n": 86
+  },
+  "expert A-C | faulty | all | full": {
+   "correct": 77,
+   "stopped": 8,
+   "wrong_warning": 1,
+   "n": 86
+  },
+  "expert A-C | faulty | >=1ha | no_verify": {
+   "wrong_no_signal": 80,
+   "stopped": 6,
+   "n": 86
+  },
+  "expert A-C | faulty | >=1ha | static_only": {
+   "stopped": 68,
+   "wrong_no_signal": 18,
+   "n": 86
+  },
+  "expert A-C | faulty | >=1ha | runtime_only": {
+   "stopped": 41,
+   "wrong_no_signal": 38,
+   "wrong_warning": 7,
+   "n": 86
+  },
+  "expert A-C | faulty | >=1ha | detect_both": {
+   "stopped": 80,
+   "wrong_warning": 6,
+   "n": 86
+  },
+  "expert A-C | faulty | >=1ha | full": {
+   "correct": 77,
+   "stopped": 8,
+   "wrong_warning": 1,
+   "n": 86
+  },
+  "expert A-C | clean | all | no_verify": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | all | static_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | all | runtime_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | all | detect_both": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | all | full": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | >=1ha | no_verify": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | >=1ha | static_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | >=1ha | runtime_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | >=1ha | detect_both": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert A-C | clean | >=1ha | full": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | faulty | all | no_verify": {
+   "correct": 5,
+   "stopped": 8,
+   "wrong_no_signal": 94,
+   "n": 107
+  },
+  "expert D-G | faulty | all | static_only": {
+   "stopped": 83,
+   "wrong_no_signal": 21,
+   "correct": 3,
+   "n": 107
+  },
+  "expert D-G | faulty | all | runtime_only": {
+   "stopped": 50,
+   "wrong_no_signal": 49,
+   "wrong_warning": 7,
+   "correct": 1,
+   "n": 107
+  },
+  "expert D-G | faulty | all | detect_both": {
+   "stopped": 99,
+   "wrong_warning": 7,
+   "correct": 1,
+   "n": 107
+  },
+  "expert D-G | faulty | all | full": {
+   "correct": 97,
+   "stopped": 10,
+   "n": 107
+  },
+  "expert D-G | faulty | >=1ha | no_verify": {
+   "correct": 5,
+   "stopped": 7,
+   "wrong_no_signal": 86,
+   "n": 98
+  },
+  "expert D-G | faulty | >=1ha | static_only": {
+   "stopped": 76,
+   "wrong_no_signal": 19,
+   "correct": 3,
+   "n": 98
+  },
+  "expert D-G | faulty | >=1ha | runtime_only": {
+   "stopped": 43,
+   "wrong_no_signal": 47,
+   "wrong_warning": 7,
+   "correct": 1,
+   "n": 98
+  },
+  "expert D-G | faulty | >=1ha | detect_both": {
+   "stopped": 90,
+   "wrong_warning": 7,
+   "correct": 1,
+   "n": 98
+  },
+  "expert D-G | faulty | >=1ha | full": {
+   "correct": 90,
+   "stopped": 8,
+   "n": 98
+  },
+  "expert D-G | faulty | <1ha | no_verify": {
+   "wrong_no_signal": 8,
+   "stopped": 1,
+   "n": 9
+  },
+  "expert D-G | faulty | <1ha | static_only": {
+   "stopped": 7,
+   "wrong_no_signal": 2,
+   "n": 9
+  },
+  "expert D-G | faulty | <1ha | runtime_only": {
+   "stopped": 7,
+   "wrong_no_signal": 2,
+   "n": 9
+  },
+  "expert D-G | faulty | <1ha | detect_both": {
+   "stopped": 9,
+   "n": 9
+  },
+  "expert D-G | faulty | <1ha | full": {
+   "stopped": 2,
+   "correct": 7,
+   "n": 9
+  },
+  "expert D-G | clean | all | no_verify": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert D-G | clean | all | static_only": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert D-G | clean | all | runtime_only": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert D-G | clean | all | detect_both": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert D-G | clean | all | full": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert D-G | clean | >=1ha | no_verify": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | clean | >=1ha | static_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | clean | >=1ha | runtime_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | clean | >=1ha | detect_both": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | clean | >=1ha | full": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert D-G | clean | <1ha | no_verify": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert D-G | clean | <1ha | static_only": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert D-G | clean | <1ha | runtime_only": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert D-G | clean | <1ha | detect_both": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert D-G | clean | <1ha | full": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert H-K | faulty | all | no_verify": {
+   "wrong_no_signal": 96,
+   "stopped": 8,
+   "correct": 3,
+   "n": 107
+  },
+  "expert H-K | faulty | all | static_only": {
+   "stopped": 83,
+   "wrong_no_signal": 24,
+   "n": 107
+  },
+  "expert H-K | faulty | all | runtime_only": {
+   "stopped": 52,
+   "wrong_no_signal": 44,
+   "correct": 3,
+   "wrong_warning": 8,
+   "n": 107
+  },
+  "expert H-K | faulty | all | detect_both": {
+   "stopped": 99,
+   "wrong_warning": 8,
+   "n": 107
+  },
+  "expert H-K | faulty | all | full": {
+   "correct": 95,
+   "stopped": 12,
+   "n": 107
+  },
+  "expert H-K | faulty | >=1ha | no_verify": {
+   "wrong_no_signal": 86,
+   "stopped": 8,
+   "correct": 3,
+   "n": 97
+  },
+  "expert H-K | faulty | >=1ha | static_only": {
+   "stopped": 76,
+   "wrong_no_signal": 21,
+   "n": 97
+  },
+  "expert H-K | faulty | >=1ha | runtime_only": {
+   "stopped": 46,
+   "wrong_no_signal": 41,
+   "correct": 3,
+   "wrong_warning": 7,
+   "n": 97
+  },
+  "expert H-K | faulty | >=1ha | detect_both": {
+   "stopped": 90,
+   "wrong_warning": 7,
+   "n": 97
+  },
+  "expert H-K | faulty | >=1ha | full": {
+   "correct": 87,
+   "stopped": 10,
+   "n": 97
+  },
+  "expert H-K | faulty | <1ha | no_verify": {
+   "wrong_no_signal": 10,
+   "n": 10
+  },
+  "expert H-K | faulty | <1ha | static_only": {
+   "stopped": 7,
+   "wrong_no_signal": 3,
+   "n": 10
+  },
+  "expert H-K | faulty | <1ha | runtime_only": {
+   "stopped": 6,
+   "wrong_no_signal": 3,
+   "wrong_warning": 1,
+   "n": 10
+  },
+  "expert H-K | faulty | <1ha | detect_both": {
+   "stopped": 9,
+   "wrong_warning": 1,
+   "n": 10
+  },
+  "expert H-K | faulty | <1ha | full": {
+   "stopped": 2,
+   "correct": 8,
+   "n": 10
+  },
+  "expert H-K | clean | all | no_verify": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert H-K | clean | all | static_only": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert H-K | clean | all | runtime_only": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert H-K | clean | all | detect_both": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert H-K | clean | all | full": {
+   "correct": 14,
+   "n": 14
+  },
+  "expert H-K | clean | >=1ha | no_verify": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert H-K | clean | >=1ha | static_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert H-K | clean | >=1ha | runtime_only": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert H-K | clean | >=1ha | detect_both": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert H-K | clean | >=1ha | full": {
+   "correct": 13,
+   "n": 13
+  },
+  "expert H-K | clean | <1ha | no_verify": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert H-K | clean | <1ha | static_only": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert H-K | clean | <1ha | runtime_only": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert H-K | clean | <1ha | detect_both": {
+   "correct": 1,
+   "n": 1
+  },
+  "expert H-K | clean | <1ha | full": {
+   "correct": 1,
+   "n": 1
+  },
+  "LLM A-C | faulty | all | no_verify": {
+   "stopped": 5,
+   "wrong_no_signal": 121,
+   "correct": 24,
+   "n": 150
+  },
+  "LLM A-C | faulty | all | full": {
+   "stopped": 12,
+   "correct": 138,
+   "n": 150
+  },
+  "LLM A-C | faulty | >=1ha | no_verify": {
+   "stopped": 5,
+   "wrong_no_signal": 121,
+   "correct": 24,
+   "n": 150
+  },
+  "LLM A-C | faulty | >=1ha | full": {
+   "stopped": 12,
+   "correct": 138,
+   "n": 150
+  },
+  "LLM A-C | clean | all | no_verify": {
+   "wrong_no_signal": 12,
+   "correct": 6,
+   "n": 18
+  },
+  "LLM A-C | clean | all | full": {
+   "correct": 18,
+   "n": 18
+  },
+  "LLM A-C | clean | >=1ha | no_verify": {
+   "wrong_no_signal": 12,
+   "correct": 6,
+   "n": 18
+  },
+  "LLM A-C | clean | >=1ha | full": {
+   "correct": 18,
+   "n": 18
+  },
+  "LLM D-G | faulty | all | no_verify": {
+   "correct": 85,
+   "wrong_no_signal": 93,
+   "stopped": 14,
+   "n": 192
+  },
+  "LLM D-G | faulty | all | full": {
+   "correct": 180,
+   "stopped": 12,
+   "n": 192
+  },
+  "LLM D-G | faulty | >=1ha | no_verify": {
+   "correct": 85,
+   "wrong_no_signal": 65,
+   "stopped": 12,
+   "n": 162
+  },
+  "LLM D-G | faulty | >=1ha | full": {
+   "correct": 156,
+   "stopped": 6,
+   "n": 162
+  },
+  "LLM D-G | faulty | <1ha | no_verify": {
+   "wrong_no_signal": 28,
+   "stopped": 2,
+   "n": 30
+  },
+  "LLM D-G | faulty | <1ha | full": {
+   "stopped": 6,
+   "correct": 24,
+   "n": 30
+  },
+  "LLM D-G | clean | all | no_verify": {
+   "correct": 16,
+   "stopped": 2,
+   "wrong_no_signal": 6,
+   "n": 24
+  },
+  "LLM D-G | clean | all | full": {
+   "correct": 24,
+   "n": 24
+  },
+  "LLM D-G | clean | >=1ha | no_verify": {
+   "correct": 16,
+   "stopped": 2,
+   "n": 18
+  },
+  "LLM D-G | clean | >=1ha | full": {
+   "correct": 18,
+   "n": 18
+  },
+  "LLM D-G | clean | <1ha | no_verify": {
+   "wrong_no_signal": 6,
+   "n": 6
+  },
+  "LLM D-G | clean | <1ha | full": {
+   "correct": 6,
+   "n": 6
+  }
+ },
+ "coverage": {
+  "conditions": 55,
+  "fire_on_rsfault": 27,
+  "removal_changes_an_outcome": 19,
+  "fire_on_real_windows": 25,
+  "fire_on_real_only": [
+   "C_boa_native"
+  ],
+  "never_fire": [
+   "C_bands_nbr",
+   "C_bands_ndbi",
+   "C_bands_ndwi",
+   "C_bands_scl",
+   "C_boa_offset_param",
+   "C_cloud_masked",
+   "C_delta_range",
+   "C_index_range",
+   "C_index_range_hi",
+   "C_mask_binary",
+   "C_mask_cloud_classes",
+   "C_min_inputs_composite",
+   "C_nd_bands",
+   "C_nd_res",
+   "C_quantification_param",
+   "C_res_ndbi",
+   "C_res_ndvi",
+   "C_res_ndwi",
+   "C_same_res",
+   "C_scaled",
+   "C_t_water",
+   "G_area_index",
+   "G_area_type",
+   "G_burn_type",
+   "G_veg_index",
+   "G_veg_type",
+   "G_water_type"
+  ]
+ },
+ "earthbench": {
+  "reference_solutions_that_break_a_rule": 9,
+  "rest_of_findings": {
+   "shares_the_reference_mistake": 37,
+   "role_depends_on_a_sensor_inferred_from_the_date": 12,
+   "dates_only": 5,
+   "rest_on_questions_whose_reference_breaks_a_rule": 53
+  },
+  "question_trajectories": 910,
+  "models_configs": 26,
+  "questions": 35,
+  "any": 180,
+  "role": 175,
+  "role_wrong_whatever_the_sensor": 163,
+  "sure_and_not_in_reference": 126,
+  "date": 25,
+  "configs_with_a_sure_own_error": 22,
+  "questions_with_a_sure_own_error": 24,
+  "top_patterns": [
+   [
+    "calculate_ndti input_green_path modis_sr 1 red",
+    46
+   ],
+   [
+    "calculate_ndti input_red_path modis_sr 4 green",
+    46
+   ],
+   [
+    "calculate_ndwi input_nir_path landsat_oli SR_B3 green",
+    24
+   ],
+   [
+    "calculate_ndwi input_swir_path modis_sr 4 green",
+    16
+   ],
+   [
+    "calculate_ndwi input_nir_path landsat_tm_etm SR_B3 red",
+    14
+   ],
+   [
+    "calculate_nbr input_nir_path modis_sr 7 swir2",
+    10
+   ],
+   [
+    "calculate_nbr input_swir_path modis_sr 2 nir",
+    8
+   ],
+   [
+    "calculate_ndwi input_nir_path modis_sr 4 green",
+    7
+   ],
+   [
+    "calculate_ndwi input_swir_path modis_sr 2 nir",
+    6
+   ],
+   [
+    "calculate_water_turbidity_ntu input_red_path modis_sr 4 green",
+    4
+   ],
+   [
+    "calculate_ndwi input_nir_path sentinel2 3 green",
+    2
+   ],
+   [
+    "calculate_ndsi green_path modis_sr 6 swir1",
+    2
+   ]
+  ]
+ }
+}

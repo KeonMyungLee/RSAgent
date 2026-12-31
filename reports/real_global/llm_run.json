@@ -1,0 +1,17 @@
+[
+ {
+  "time": "2026-12-29T11:58:52+09:00",
+  "commit": "34989aa",
+  "calls": 144,
+  "failed": 0,
+  "cost_usd_estimate": 1.096,
+  "models": {
+   "haiku": [
+    "claude-haiku-5-5"
+   ],
+   "sonnet": [
+    "claude-sonnet-5-6"
+   ]
+  }
+ }
+]

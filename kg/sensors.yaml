@@ -1,0 +1,25 @@
+# Spectral role catalog (RS-PKG extension): which band token means which spectral role.
+# Landsat Collection 2 SR_B* numbering differs between TM/ETM+ (Landsat 4/5/7) and OLI (8/9).
+# Without a mission id in the file name, the epoch is resolved from the acquisition date
+# (OLI assumed from the Landsat 8 operational start); such resolutions are marked `assumed`.
+version: 0.1.0
+roles: [coastal, blue, green, red, nir, nir2, swir1, swir2, qa_pixel, thermal]
+sensors:
+  modis_sr:
+    token: 'sur_refl_b0?(\d{1,2})'
+    bands: {"1": red, "2": nir, "3": blue, "4": green, "5": nir2, "6": swir1, "7": swir2}
+  landsat_oli:
+    token: 'SR_B(\d)'
+    valid_from: "2013-04-11"
+    bands: {"1": coastal, "2": blue, "3": green, "4": red, "5": nir, "6": swir1, "7": swir2}
+  landsat_tm_etm:
+    token: 'SR_B(\d)'
+    valid_until: "2013-04-11"
+    bands: {"1": blue, "2": green, "3": red, "4": nir, "5": swir1, "7": swir2}
+  landsat_qa:
+    token: '(QA_PIXEL)'
+    bands: {"QA_PIXEL": qa_pixel}
+  sentinel2:
+    token: '(?<![A-Za-z])B(0?[1-9]|8A|1[0-2])(?=[_.\-])'
+    bands: {"2": blue, "02": blue, "3": green, "03": green, "4": red, "04": red, "8": nir, "08": nir,
+            "8A": nir2, "11": swir1, "12": swir2}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/rspkg.schema.json",
+  "title": "RS-PKG: Remote Sensing Process Knowledge Graph",
+  "type": "object",
+  "required": ["version", "scope", "data_types", "product_types", "operators", "conditions", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string"},
+    "scope": {"type": "string"},
+    "data_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/ident"},
+          "description": {"type": "string"},
+          "attributes": {"type": "object"}
+        }
+      }
+    },
+    "product_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "semantic_label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/ident"},
+          "semantic_label": {"type": "string"},
+          "unit": {"type": "string"},
+          "change_direction": {"enum": ["both", "loss"]}
+        }
+      }
+    },
+    "operators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tool_ref", "description", "effects"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/ident"},
+          "tool_ref": {"type": "string", "pattern": "^[A-Za-z_][\\w.]*$"},
+          "description": {"type": "string"},
+          "params": {"type": "object"},
+          "arity": {"oneOf": [{"type": "integer", "minimum": 1}, {"const": "n"}]},
+          "effects": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "output_type": {"$ref": "#/$defs/ident"},
+              "set": {"type": "object"},
+              "set_from_param": {"type": "object", "additionalProperties": {"type": "string"}},
+              "set_uniform": {
+                "type": "object",
+                "required": ["attr", "value"],
+                "properties": {"attr": {"type": "string"}, "value": {}}
+              },
+              "resolution_from_band": {"type": "string"},
+              "merge_dates": {"type": "boolean"},
+              "drop_bands": {"type": "array", "items": {"type": "string"}},
+              "aligns": {"type": "array", "items": {"type": "string"}},
+              "meta_from_input": {"type": "integer", "minimum": 0},
+              "bands_from_param": {"type": "string"},
+              "resolution_from_param_band": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "phase", "kind", "template", "args", "severity", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z]_[A-Za-z0-9_]+$"},
+          "phase": {"enum": ["static", "runtime"]},
+          "kind": {"enum": ["pre", "post"]},
+          "template": {"enum": ["subset", "uniform_band_attr", "attr_equals", "attr_not_in",
+                                "equal_across_inputs", "distinct_across_inputs", "ordered_across_inputs", "param_range",
+                                "min_inputs", "ordering", "stat_range", "value_set", "attr_min", "band_roles", "param_bands_uniform", "param_bands_present", "param_includes"]},
+          "args": {"type": "object"},
+          "severity": {"enum": ["error", "warning"]},
+          "status": {"enum": ["candidate", "draft", "reviewed", "rejected"]},
+          "hint": {"type": "string"},
+          "rationale": {"type": "string"},
+          "repair": {
+            "type": "object",
+            "required": ["action"],
+            "additionalProperties": false,
+            "properties": {
+              "action": {"enum": ["auto", "rebind_bands", "insert_enabler", "remove_step", "replace_producer", "clamp_param",
+                                   "use_alternative", "align_inputs", "reselect_source", "correct_source", "swap_inputs", "set_effect_param", "escalate", "none"]},
+              "correct_input": {"type": "object"}
+            }
+          }
+        },
+        "allOf": [
+          {"if": {"properties": {"template": {"const": "subset"}}},
+           "then": {"properties": {"args": {"required": ["attr", "required"]}}}},
+          {"if": {"properties": {"template": {"const": "uniform_band_attr"}}},
+           "then": {"properties": {"args": {"required": ["attr", "bands"]}}}},
+          {"if": {"properties": {"template": {"const": "attr_equals"}}},
+           "then": {"properties": {"args": {"required": ["attr", "value"]}}}},
+          {"if": {"properties": {"template": {"const": "attr_not_in"}}},
+           "then": {"properties": {"args": {"required": ["attr", "values"], "properties": {"required": {"type": "boolean"}, "values_from": {"enum": ["geodetic"]}}}}}},
+          {"if": {"properties": {"template": {"const": "param_bands_present"}}},
+           "then": {"properties": {"args": {"required": ["attr", "band_params"]}, "phase": {"const": "static"}}}},
+          {"if": {"properties": {"template": {"const": "param_includes"}}},
+           "then": {"properties": {"args": {"required": ["param", "required"]}, "phase": {"const": "static"}}}},
+          {"if": {"properties": {"template": {"enum": ["equal_across_inputs", "distinct_across_inputs", "ordered_across_inputs"]}}},
+           "then": {"properties": {"args": {"required": ["attr"]}}}},
+          {"if": {"properties": {"template": {"const": "attr_min"}}},
+           "then": {"properties": {"args": {"required": ["attr", "min"]}, "phase": {"const": "static"}}}},
+          {"if": {"properties": {"template": {"const": "param_range"}}},
+           "then": {"properties": {"args": {"required": ["param"]}}}},
+          {"if": {"properties": {"template": {"const": "min_inputs"}}},
+           "then": {"properties": {"args": {"required": ["n"]}}}},
+          {"if": {"properties": {"template": {"const": "ordering"}}},
+           "then": {"properties": {"args": {"required": ["before"]}}}},
+          {"if": {"properties": {"template": {"const": "stat_range"}}},
+           "then": {"properties": {"args": {"required": ["stat"]}, "phase": {"const": "runtime"}}}},
+          {"if": {"properties": {"template": {"const": "value_set"}}},
+           "then": {"properties": {"args": {"required": ["allowed"]}, "phase": {"const": "runtime"}}}}
+        ]
+      }
+    },
+    "negotiation": {
+      "type": "object",
+      "required": ["objectives", "operator_attributes", "profiles", "hard_limits"],
+      "properties": {
+        "status": {"enum": ["draft", "reviewed"]},
+        "objectives": {"type": "array", "items": {"enum": ["accuracy_loss", "cost", "staleness_days"]}},
+        "operator_attributes": {"type": "object", "required": ["default"]},
+        "download_cost": {"type": "number", "minimum": 0},
+        "nodata_penalty": {"type": "number", "minimum": 0},
+        "profiles": {"type": "object", "required": ["default"]},
+        "hard_limits": {"type": "object"}
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "from": {"$ref": "#/$defs/ident"},
+          "to": {"$ref": "#/$defs/ident"},
+          "type": {"enum": ["consumes", "produces", "precedes", "alternative_of", "realizes"]},
+          "requires": {"type": "array", "items": {"type": "string"}},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ident": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"}
+  }
+}

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or the RS-Fault benchmark, please cite it as below."
+type: software
+title: "RSAgent: operator contracts in a knowledge graph for remote sensing agents"
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/KeonMyungLee/RSAgent"
+authors:
+  - given-names: "Keon Myung"
+    family-names: "Lee"
+    affiliation: "Department of Computer Science, Chungbuk National University, Cheongju, Republic of Korea"
+keywords:
+  - remote sensing agents
+  - knowledge graph
+  - policy-as-code
+  - verification
+  - Sentinel-2
